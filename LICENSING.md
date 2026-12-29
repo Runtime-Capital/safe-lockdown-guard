@@ -53,8 +53,8 @@ The upstream MIT notice is preserved in
 
 ## Project identity
 
-Public-facing brand, package metadata, clear-signing descriptors, audit handoff
-material, and security contact should use `Runtime Capital`, `runtime.capital`,
-and `contact@runtime.capital`. `RUNTIME GUARD SASU` remains the legal copyright
-holder where legally required. Product domains not yet announced must not be
-published from this repository during the audit phase.
+Public-facing brand, package metadata, clear-signing descriptors and audit
+handoff material use `Runtime Capital` and `runtime.capital`. `RUNTIME GUARD
+SASU` remains the legal copyright holder where legally required. The security
+contact is `contact@runtime-guard.io`, the same address as the hosted product's
+site (see `SECURITY.md`).

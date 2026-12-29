@@ -6,7 +6,7 @@ body:
     attributes:
       value: >-
         **Do not use this form for security vulnerabilities.** Report those
-        privately through GitHub security advisories or `contact@runtime.capital`.
+        privately through GitHub security advisories or `contact@runtime-guard.io`.
         See `SECURITY.md`.
   - type: input
     id: commit

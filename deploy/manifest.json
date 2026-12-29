@@ -1,16 +1,13 @@
 {
   "_comment": [
-    "PRE-DEPLOY TEMPLATE ONLY: do not use as a production trust root while any",
-    "0xFILL... placeholder remains. Preflight/verify must fail closed on placeholders.",
-    "",
-    "Authoritative per-chain deploy manifest for the v1.0.0 Lockdown singleton.",
-    "The v1.0.0 launch target is Ethereum mainnet only. This template is NOT an",
-    "active trust root until Ethereum has canonical Safe v1.5.0 + Transaction",
-    "Service support and passes every per-chain gate below.",
+    "Per-chain deploy manifest for the v1.0.0 Lockdown singleton, filled with the",
+    "public deployment of the audited release (tag v1.0.0-audit-nethermind, commit",
+    "bc419b59cf75f066935934d6c6baafc7d170ced3). Every value was read from chain and",
+    "reproduced from a build of that tag; docs/DEPLOYMENTS.md gives the recipe.",
     "Since the preflight/verify scripts bind EXTCODEHASH secure-by-default,",
     "the codehashes below are the trust root: a same-address fake is rejected",
-    "only if the operator checks against the CORRECT hash. Maintain this file",
-    "in version control and review changes like code.",
+    "only if the operator checks against the CORRECT hash. Recompute them yourself",
+    "before relying on them, and review changes to this file like code.",
     "",
     "How the codehashes behave across chains:",
     "  - bundled verifier runtimes: chain-INVARIANT (all are constructor-free).",
@@ -33,7 +30,6 @@
     "  .fallbackHandlerAddress, .fallbackHandlerCodehash, and",
     "  .safeMasterCopyCodehash (the canonical Safe v1.5.0 singleton EXTCODEHASH,",
     "  read from the Safe proxy's slot 0) when the matching --*-codehash flags are absent.",
-    "  Replace every 0xFILL... placeholder before a production install.",
     "",
     "Key consumption: preflight/verify --manifest reads singletonCodehash,",
     "multiSendCodehash, safeMasterCopyCodehash, fallbackHandlerCodehash, and",
@@ -50,17 +46,27 @@
     "webAuthnVerifierCodehashRequireUVFalse": "0xf57e2dcde2108f272f43c4620c56a6780eba4e735a41aaac49fcfa249443c1d2",
     "webAuthnVerifierCodehashRequireUVTrue": "0x32519c29c0bda93d04c641eeefcb1866c1e5f0168051be6783899f10753fae97"
   },
-  "_networkPolicy": "The v1.0.0 launch target is Ethereum mainnet only. Future networks are added individually only after canonical Safe v1.5.0 + Transaction Service support and completed manifest/codehash/source/operator verification. The filled chains object is authoritative at release.",
+  "_networkPolicy": "Ethereum mainnet is the production network of v1.0.0. Sepolia is listed as a test network with the same contracts at the same addresses. Other networks are added individually only after canonical Safe v1.5.0 + Transaction Service support and completed manifest/codehash/source/operator verification.",
   "chains": {
     "1": {
       "_name": "Ethereum mainnet",
-      "multiSendAddress": "0xFILL_canonical_safe_1_5_0_MultiSendCallOnly",
-      "multiSendCodehash": "0xFILL_onchain_EXTCODEHASH_of_that_address",
-      "fallbackHandlerAddress": "0xFILL_after_handler_deploy",
-      "fallbackHandlerCodehash": "0xFILL_after_handler_deploy_read_onchain",
-      "singletonAddress": "0xFILL_after_deploy",
-      "singletonCodehash": "0xFILL_after_deploy_read_onchain",
-      "safeMasterCopyCodehash": "0xFILL_canonical_safe_1_5_0_singleton_EXTCODEHASH"
+      "multiSendAddress": "0xA83c336B20401Af773B6219BA5027174338D1836",
+      "multiSendCodehash": "0xcdbdcec38d2f1c7d961b0029ff8416b7e86e9974d6f0e9c9580c7d17fcfb6663",
+      "fallbackHandlerAddress": "0x13B0b381bF70a0bF27259E551fd08730b676b297",
+      "fallbackHandlerCodehash": "0x00a955092aa8310ab3d4b5f230183d7711a0e43227b722f888ed0c9230f4ef55",
+      "singletonAddress": "0x2fb401E3Ec050aCa378f7F1aB4542B3A7198A943",
+      "singletonCodehash": "0x68f321d52dbbdf60086c0ebd82b361e641e82d2b94027202bf20f3102276bf78",
+      "safeMasterCopyCodehash": "0xdda019cbd7c867a533a2a86e5c53434fdc50b13122b5a5ddb4a8df61b31c20f2"
+    },
+    "11155111": {
+      "_name": "Sepolia (test network)",
+      "multiSendAddress": "0xA83c336B20401Af773B6219BA5027174338D1836",
+      "multiSendCodehash": "0xcdbdcec38d2f1c7d961b0029ff8416b7e86e9974d6f0e9c9580c7d17fcfb6663",
+      "fallbackHandlerAddress": "0x13B0b381bF70a0bF27259E551fd08730b676b297",
+      "fallbackHandlerCodehash": "0x00a955092aa8310ab3d4b5f230183d7711a0e43227b722f888ed0c9230f4ef55",
+      "singletonAddress": "0x2fb401E3Ec050aCa378f7F1aB4542B3A7198A943",
+      "singletonCodehash": "0xf2652fa635677cb13a3e62f16bc050d8c0b0ee5d63fd9a44116b0607ffb3ef3a",
+      "safeMasterCopyCodehash": "0xdda019cbd7c867a533a2a86e5c53434fdc50b13122b5a5ddb4a8df61b31c20f2"
     }
   }
 }

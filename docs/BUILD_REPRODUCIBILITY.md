@@ -11,6 +11,13 @@ This repository pins the production compiler profile in `foundry.toml`:
 These settings are part of the audited artifact. Changing any of them requires
 re-running the audit check suite and treating the bytecode as a new candidate.
 
+Initialise the submodules recursively (`git submodule update --init
+--recursive`) before building. Foundry derives remappings from nested
+submodules too, and the remappings enter the metadata hash appended to the
+bytecode: without the nested submodules the code hashes do not match the
+deployed contracts. `docs/DEPLOYMENTS.md` gives the full recipe to recompute
+each deployed code hash from the audited tag.
+
 ## Generate Build Info
 
 ```bash

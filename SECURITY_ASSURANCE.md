@@ -1,8 +1,8 @@
 # Runtime Lockdown Security Assurance
 
-Status: living document, pre-production.
+Status: living document. The contracts are audited and deployed.
 
-Last updated: 2026-08-27.
+Last updated: 2026-12-29.
 
 ## Purpose
 
@@ -10,13 +10,17 @@ This file is the operator-facing assurance index for Runtime Lockdown.
 
 It is deliberately not a second audit brief. Keep detailed test counts,
 invariant mappings, residual-risk tables, and tool outputs in their canonical
-files, then link to them from here. This avoids stale duplicated claims during
-pre-audit churn.
+files, then link to them from here. This avoids stale duplicated claims.
 
 Canonical sources:
 
-- `AUDIT_BRIEF.md` - audit scope, current evidence, accepted residual risks,
-  and reviewer questions.
+- `audits/` - the Nethermind Security NM-1060 final report and its checksum.
+- `docs/DEPLOYMENTS.md` - deployed addresses, code hashes, and the recipe to
+  recompute them from the audited tag.
+- `docs/POST_AUDIT_NOTES.md` - known limitations and notes written after the
+  final report.
+- `AUDIT_BRIEF.md` - audit scope, evidence, accepted residual risks, and
+  reviewer questions, as handed to the auditor.
 - `specs/SPEC_V1.md` - normative protocol specification and invariants.
 - `docs/STATIC_ANALYSIS_TRIAGE.md` - Slither / Aderyn / Semgrep triage.
 - `docs/V1_USER_SCENARIOS.md` - lifecycle and incident runbooks.
@@ -27,14 +31,21 @@ Canonical sources:
 
 ## Current Status
 
-Runtime Lockdown is a **pre-audit v1.0.0 candidate**, not yet externally
-audited or production-ready.
+Runtime Lockdown v1.0.0 has been audited by Nethermind Security (security
+review NM-1060, final report 30 October 2026). The audited final commit is
+`bc419b59cf75f066935934d6c6baafc7d170ced3`, tag `v1.0.0-audit-nethermind`. The
+report lists 8 findings (1 Medium, 6 Low, 1 Informational): 5 fixed and 3
+acknowledged as accepted residual risks. It is published unchanged in `audits/`.
 
-The current assurance case is sufficient to request comparable Solidity-audit
-quotes and continue adversarial review and low-value deployment drills. Audit
-start requires an exact frozen candidate commit and refreshed evidence for that
-commit. This document is not a substitute for an external audit or a signed
-operator runbook.
+The contracts are deployed on Ethereum mainnet and Sepolia from that exact
+commit. No contract code has changed since the audit. `docs/DEPLOYMENTS.md`
+lists the addresses and code hashes and shows how to recompute them.
+
+An audit reduces risk; it does not remove it. The audit covers the Solidity
+contracts only. It does not cover the scripts and HTML helpers in this
+repository, any hosted service that uses the contracts, or the way a particular
+Safe is configured and operated. This document is not a substitute for a
+signed operator runbook.
 
 ## Security Model Reminder
 
@@ -70,13 +81,15 @@ go/no-go packet containing:
 4. refreshed long-running Echidna or Medusa campaign for that exact commit;
 5. Halmos focused checks for that exact commit;
 6. browser/lifecycle helper smoke test for that exact commit;
-7. verified mainnet bytecode and filled `deploy/manifest.json`;
+7. the deployed bytecode recomputed from the audited tag (`docs/DEPLOYMENTS.md`)
+   and checked against `deploy/manifest.json`;
 8. successful `preflight` and `verify` scripts against the target Safe;
 9. full low-value drill: install, schedule, execute, trigger lockdown, recover,
    resume, re-enrol panic signers;
 10. live monitoring and paging for critical events;
 11. written incident runbook signed off by Safe owners;
-12. disclosure channel or capped bounty live before public promotion.
+12. a working disclosure channel (`SECURITY.md`). There is no bug bounty
+    program at this time.
 
 ## Monitoring Minimum
 
@@ -119,10 +132,9 @@ Operators need rehearsed procedures for:
 - fallback if Safe Transaction Service is unavailable;
 - uninstall / migration.
 
-## Next High-ROI Assurance Steps
+## Next Assurance Steps
 
 1. Preserve and periodically rerun the completed Daybreak campaign's executable Foundry evidence; its lead-reviewed dispositions are in `docs/daybreak/RESULTS.md`.
-2. Use this assurance index plus `AUDIT_BRIEF.md` to request a Safe Foundation
-   audit/security grant.
-3. Pursue audit subsidies and co-funding in parallel.
-4. Open a capped disclosure / bounty program once the target commit is stable.
+2. Keep `docs/POST_AUDIT_NOTES.md` current as reports and observations arrive.
+3. Any change to contract code is a new release: a new audit of the changed
+   code, a new singleton address, and a new entry in `docs/DEPLOYMENTS.md`.

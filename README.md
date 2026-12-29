@@ -1,16 +1,132 @@
-# safe-lockdown-guard
+# Safe Lockdown Guard
 
-[![CI](https://github.com/Runtime-Capital/safe-lockdown-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/Runtime-Capital/safe-lockdown-guard/actions/workflows/ci.yml)
+[![Audit: Nethermind Security NM-1060](https://img.shields.io/badge/audit-Nethermind%20Security%20NM--1060-blue)](audits/README.md)
+[![Licence: MIT and LGPL-3.0-only](https://img.shields.io/badge/licence-MIT%20%2B%20LGPL--3.0--only-green)](LICENSING.md)
 
-**An anti-coercion guard for Safe multisigs.** One MIT-licensed singleton that any
-Safe v1.5.0 points at with two configuration transactions. No admin, no pauser, no
-upgradeability, and no path for anyone, including us, to touch another party's Safe.
-Each Safe keeps full custody, sets its own configuration, and can walk away at any
-time.
+**An emergency freeze for Safe multisigs, against kidnapping and coercion.** A
+person you choose in advance (or a passkey, a password, a hardware wallet) can
+freeze a Safe with one signature. While it is frozen nothing moves value, not
+even with every owner signing, and anyone can check the freeze on-chain. The
+Safe resumes by itself after a period you set. It is one singleton contract for
+Safe v1.5.0, installed by each Safe in one transaction, with no admin, no pauser,
+no upgradeability, and no path for anyone, including us, to touch another
+party's Safe. Each Safe keeps full custody, sets its own configuration, and can
+uninstall at any time outside a freeze.
 
-> **Audited by Nethermind Security** (NM-1060). The audited release is the tag
-> [`v1.0.0-audit-nethermind`](https://github.com/Runtime-Capital/safe-lockdown-guard/releases/tag/v1.0.0-audit-nethermind).
-> The report will be published in this repository.
+**Names.** Safe Lockdown Guard is the audited open-source contract suite;
+Kidnapping Guard is the hosted product built on it by Runtime Guard,
+<https://www.runtime-guard.io>. This repository contains the contracts only.
+
+**Status.** v1.0.0, audited by Nethermind Security (report NM-1060, final
+commit `bc419b5`, tag
+[`v1.0.0-audit-nethermind`](https://github.com/Runtime-Capital/safe-lockdown-guard/releases/tag/v1.0.0-audit-nethermind)):
+8 findings, 1 Medium, 6 Low, 1 Informational; 5 fixed, 3 acknowledged. Deployed
+on Ethereum mainnet and Sepolia from that exact commit.
+
+## Audit
+
+| | |
+|---|---|
+| Report | [`audits/NM_1060_Runtime_FINAL.pdf`](audits/NM_1060_Runtime_FINAL.pdf), published unchanged |
+| Report SHA-256 | `7b9cc695c56635f0b829a31829ec0f979a0d8739d2c3e7bc21582bc5315e353a` |
+| Auditor | Nethermind Security, security review NM-1060, final report 30 October 2026 |
+| Audited commit | `bc419b59cf75f066935934d6c6baafc7d170ced3` (tag `v1.0.0-audit-nethermind`) |
+| Scope | 10 Solidity files, 1,086 lines of code |
+| Findings | 0 Critical, 0 High, 1 Medium, 6 Low, 1 Informational |
+| Outcome | 5 Fixed, 3 Acknowledged (accepted residual risks, see below) |
+
+The findings table and what the audit does not cover are in
+[`audits/README.md`](audits/README.md). The audit covers the contracts in this
+repository. It does not cover scripts, the HTML helpers, or any hosted service.
+
+## Deployed contracts
+
+Same addresses on Ethereum mainnet (chain 1) and Sepolia (chain 11155111).
+
+| Contract | Address | Runtime code hash |
+|---|---|---|
+| `LockdownTimelock` (singleton) | `0x2fb401E3Ec050aCa378f7F1aB4542B3A7198A943` | mainnet `0x68f321d52dbbdf60086c0ebd82b361e641e82d2b94027202bf20f3102276bf78`, Sepolia `0xf2652fa635677cb13a3e62f16bc050d8c0b0ee5d63fd9a44116b0607ffb3ef3a` |
+| `LockdownFallbackHandler` | `0x13B0b381bF70a0bF27259E551fd08730b676b297` | `0x00a955092aa8310ab3d4b5f230183d7711a0e43227b722f888ed0c9230f4ef55` |
+| `PasswordVerifier` | `0x34891bA9aCA4D821e4c12BB47a086dd7D75aCF75` | `0xe88a1778ac459aa56ca7b116159d700ad0b04a87a6b8a90cbf3b0b22c8caf70f` |
+| `WebAuthnVerifier` | `0xDf87F8917334312ba08A5A8243b414e21354Cd47` | `0x32519c29c0bda93d04c641eeefcb1866c1e5f0168051be6783899f10753fae97` |
+| `WebAuthnVerifierNoUV` | `0xe127986375CE4ec7b56e6BEE9AEf0744EB9B7d0d` | `0xf57e2dcde2108f272f43c4620c56a6780eba4e735a41aaac49fcfa249443c1d2` |
+
+The singleton's hash differs per chain because its runtime embeds the chain id.
+Constructor arguments, immutables and deployment blocks are in
+[`docs/DEPLOYMENTS.md`](docs/DEPLOYMENTS.md); the same data is in
+`deploy/manifest.json`.
+
+### Verify the deployed bytecode yourself
+
+Do not take the table on trust. Build the tag and compare:
+
+```bash
+git clone https://github.com/Runtime-Capital/safe-lockdown-guard
+cd safe-lockdown-guard
+git checkout v1.0.0-audit-nethermind
+git submodule update --init --recursive   # --recursive is required
+forge build src
+cast keccak "$(jq -r .deployedBytecode.object out/PasswordVerifier.sol/PasswordVerifier.json)"
+cast codehash 0x34891bA9aCA4D821e4c12BB47a086dd7D75aCF75 --rpc-url <your RPC>
+```
+
+The two last lines must print the same hash. The singleton and the handler embed
+immutables (the constructor argument, the chain id, their own address), so they
+need one more step: [`docs/DEPLOYMENTS.md`](docs/DEPLOYMENTS.md) gives the full
+recipe for all five contracts, with the expected output.
+
+## Threat model
+
+**What it defends against.** Physical coercion of the people who hold a Safe's
+keys (kidnapping, home invasion, the "wrench attack"): once a registered
+lockdown signer triggers the freeze, owner transactions, module transactions
+and, for a Safe that enabled them, ERC-1271 signatures are refused until the
+lockdown period and the recovery delay have elapsed. Transactions signed under
+duress before the freeze cannot execute during it, and the recovery window lets
+the owners invalidate them (nonce burn, replacing a compromised owner with a
+pre-registered recovery owner). With the optional timelock, a coerced quorum
+cannot move funds instantly, so there is a window to freeze.
+
+**What a lockdown signer can do.** Freeze, once: each signer is single-use. It
+cannot spend, change owners or change configuration.
+
+**Explicit non-goals.**
+
+- An attacker who already controls the owner quorum when nobody triggers the
+  freeze. Without the timelock there is no window to react.
+- Recovering or moving funds. The guard only refuses transactions; it never
+  holds or moves assets, and there is no emergency unlock, for anyone.
+- Bugs in Safe itself, in the assets or protocols the Safe uses, or in a module
+  the Safe enabled. An enabled module keeps the authority the Safe gave it
+  outside an incident.
+- Reviewing what a transaction does. This is not a transaction policy engine.
+- Malware or social engineering that makes owners sign willingly.
+- Safes older than v1.5.0, and any chain without the canonical Safe v1.5.0
+  contracts.
+- Hosted services built on these contracts (relayers, frontends, monitoring).
+  They are separate software, outside this repository and outside the audit.
+
+The full threat model, the accepted-risk register and the failure-mode matrix
+are in `AUDIT_BRIEF.md`; rejected features are in `docs/V1_NON_GOALS.md`.
+
+## Reporting a vulnerability
+
+Email **contact@runtime-guard.io** (subject `safe-lockdown security report`).
+Please do not open a public issue. Details are in [`SECURITY.md`](SECURITY.md).
+There is no bug bounty program at this time, so we cannot promise a reward.
+
+## Known limitations and post-audit notes
+
+[`docs/POST_AUDIT_NOTES.md`](docs/POST_AUDIT_NOTES.md) lists the limits the
+design accepts on purpose (including the three acknowledged audit findings) and
+anything learned after the final report. Read it before relying on the guard.
+
+## Licences
+
+MIT for everything written for this project (`LICENSE`), except
+`src/handlers/LockdownFallbackHandler.sol`, which is LGPL-3.0-only because it is
+derived from Safe's fallback handler (`LICENSES/LGPL-3.0-only.txt`). Details and
+dependency licences: `LICENSING.md`.
 
 ## Two ways to use it
 
@@ -89,9 +205,9 @@ freeze.
   is what finally makes a real freeze enforceable across every execution path. Very
   little has been built on it so far.
 
-## Status
+## Code and test facts
 
-v1.0.0, audited by Nethermind Security (NM-1060), tag `v1.0.0-audit-nethermind`. Ethereum mainnet deployment in progress.
+At the audited commit:
 
 | | |
 |---|---|
@@ -108,10 +224,11 @@ repository to build, test, or review the contract.
 
 | You are | Start here |
 |---|---|
-| An auditor | `AUDIT_BRIEF.md`, then `specs/SPEC_V1.md` |
+| A security researcher | `audits/README.md`, `docs/DEPLOYMENTS.md`, then `AUDIT_BRIEF.md` and `specs/SPEC_V1.md` |
 | Setting up a toolchain | `docs/DEV_ENVIRONMENT.md` |
 | Evaluating the design | `docs/DESIGN_DECISIONS.md`, then `docs/PRIOR_ART_SAFERSAFES.md` |
-| Assessing residual risk | `SECURITY_ASSURANCE.md` |
+| Assessing residual risk | `SECURITY_ASSURANCE.md` and the accepted-risk register in `AUDIT_BRIEF.md` |
+| Checking a deployment | `docs/DEPLOYMENTS.md` |
 | Reporting a vulnerability | `SECURITY.md`. Please do not open a public issue. |
 
 ---
@@ -320,12 +437,17 @@ The compiler profile is pinned in `foundry.toml`:
 
 ## Files
 
-- `AUDIT_BRIEF.md` - start here for an external audit.
+- `AUDIT_BRIEF.md` - the brief handed to the auditor: scope, threat model,
+  invariants and the accepted-risk register. Its "audit candidate" wording
+  describes the code at the audited commit.
+- `audits/` - the Nethermind NM-1060 final report and its checksum.
+- `docs/DEPLOYMENTS.md` - deployed addresses, code hashes and the recipe to
+  recompute them.
 - `docs/DESIGN_DECISIONS.md` - concise record of deliberate choices and
   accepted v1.0.0 limitations.
-- `SECURITY_ASSURANCE.md` - current assurance case, residual risks, and
-  pre-production go/no-go gates.
-- `src/LockdownTimelock.sol` - production candidate with optional timelock.
+- `SECURITY_ASSURANCE.md` - assurance index, and the checks an operator should
+  complete before putting material funds behind the guard.
+- `src/LockdownTimelock.sol` - the deployed singleton, with optional timelock.
 - `src/Lockdown.sol` - concrete lockdown-only base inherited by
   `LockdownTimelock`.
 - `test/Lockdown.t.sol` - Foundry tests.

@@ -76,6 +76,6 @@ WebCrypto and WebAuthn behaviour is what the helper depends on.
 - Slither prints an internal IR warning on the transient-slot helper and then
   completes normally. Its results and Aderyn's are triaged in
   `docs/STATIC_ANALYSIS_TRIAGE.md`.
-- `deploy/manifest.json` ships with `0xFILL_` pre-deploy placeholders, so
-  `scripts/operator-check.sh` warns about them until real codehashes are
-  filled in.
+- `deploy/manifest.json` is filled with the public deployment on `main`. At the
+  tag `v1.0.0-audit-nethermind` it still holds `0xFILL_` pre-deploy
+  placeholders, so `scripts/operator-check.sh` warns about them there.
