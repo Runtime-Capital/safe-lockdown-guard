@@ -44,9 +44,95 @@ in `docs/V1_NON_GOALS.md`. The ones that matter most in practice:
   Safe executions that start after it.
 - **Safe v1.5.0 only.** Earlier Safe versions have no module guard.
 
-## Post-audit notes
+## Post-audit note 1: install the guard and call `initialize` in one transaction
 
-None at this time.
+Published: 2026-12-30. Applies to: the audited and deployed code.
+
+This note is written by the project team. It is not a statement by the auditor
+and it does not report a new vulnerability. Finding 6.6 of the audit report is
+fixed as the report states, and nothing here changes that.
+
+**Summary.** The behaviour described below is identified and expected. It
+follows from a deliberate design choice: before `initialize`, the owner path is
+fail-open so that an install cannot brick a Safe. It cannot be used by an
+outsider, nor by a coercer who arrives after the Safe is installed and
+initialised, and it does not weaken a freeze. Only the Safe's own owner quorum
+can use it, at install or reinstall time, when that quorum is choosing the
+configuration anyway.
+
+**The rule.** Install the guard and call `initialize` in a single transaction,
+and read that batch before signing. The batch should contain the three slot
+calls (`setGuard`, `setModuleGuard`, `setFallbackHandler`), `initialize`,
+optionally `setErc1271Allowed` and `setTimelockDelay`, and nothing addressed to
+the singleton's guard hooks. A Safe installed that way, and whose guard stays
+installed, cannot hold the kind of ticket described below: for zero risk, do
+everything in that one transaction. The install flow of Kidnapping Guard, the
+hosted product built on these contracts, builds that single batch. The install
+batch built by `deploy/lockdown-lifecycle.html` has that shape. This is the same
+obligation as for finding 6.2: never leave a Safe uninitialised with the guard
+set, and treat the install transaction as the root of trust for everything that
+follows.
+
+The rest of this note gives the exact mechanism and a check. It is mainly for
+readers who rely on a Safe that someone else installed.
+
+**What the code does.** The module post-hook `checkAfterModuleExecution`
+(`src/LockdownTimelock.sol:343-347`) gives a module timelock ticket back when a
+module call fails, so that the call can be retried without waiting again (this
+is part of the fix for finding 6.6). The hook writes only to the entry of the
+Safe that calls it, and only while that Safe's timelock is active. It is meant
+to be called by the Safe's own module execution and by nothing else, as the
+comment above it in the audited source says.
+
+**What enforces that.** Once a Safe is initialised and has the guard installed,
+the Safe cannot call the hook as a transaction target: the owner path rejects it
+at every MultiSend depth (`GuardHookSelfCallDenied`, `src/Lockdown.sol:449`),
+the module path cannot call the singleton at all (`ModuleCallToSingletonDenied`,
+`src/Lockdown.sol:458`), and no other account can write to that Safe's entry.
+
+**Where it does not apply.** That rejection is made by the transaction guard, so
+it does not apply to a transaction executed while the guard is not checking the
+owner path:
+
+- before `initialize`, where the owner path is deliberately fail-open so that an
+  install cannot brick a Safe (`src/Lockdown.sol:334-335`), which includes the
+  install transaction itself;
+- while the Safe's transaction guard slot is empty, for example after an
+  uninstall and before a reinstall.
+
+In those two situations the Safe's own owner quorum can call the hook directly
+and leave a module ticket that is executable without the delay.
+
+**Who can do this, and what it gives.** Only the Safe's owner quorum, at the
+Safe's threshold, and only in a situation where that quorum is not constrained
+by the guard anyway: it is choosing the configuration, and could as well set no
+timelock, enable any module or move the funds. An outsider, another Safe, a
+module or a panic signer cannot. A coercer who arrives after the Safe is
+installed and initialised has no route to it. It does not weaken a freeze: the
+module path is closed during lockdown and recovery whatever tickets exist
+(`src/Lockdown.sol:380-384`).
+
+What it does affect is one assumption a later reader might make: "on this Safe,
+every module transaction waited the delay". A Safe whose install or reinstall
+transaction was built to include such a call can hold a ticket for one exact
+module transaction (module, target, value, data, operation) that the Safe's
+module can execute once in Normal state without waiting. This matters to
+someone who relies on a Safe that other people installed.
+
+**How to check a Safe.** Every such write emits
+`TicketRestored(safe, ticketKey, executableAt)` on the singleton. A legitimate
+`TicketRestored` always sits in a transaction where the same Safe also emitted
+`ExecutionFromModuleFailure`. A `TicketRestored` for your Safe without that,
+in particular inside the install or reinstall transaction, is a ticket that did
+not wait the delay. The module transaction hash is in the calldata of the call
+that created it, and the owners can remove the ticket with
+`cancelModuleTransaction(hash)`.
+
+**Status.** Accepted as outside the supported threat model, which starts from a
+Safe installed by its own honest quorum. A hardening that ties the hook to the
+module execution that precedes it has been written and reviewed internally. It
+is not part of the audited release and is not deployed; it would ship only with
+a future singleton version, after an audit of that version.
 
 ## Reporting
 

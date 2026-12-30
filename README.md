@@ -121,6 +121,15 @@ There is no bug bounty program at this time, so we cannot promise a reward.
 design accepts on purpose (including the three acknowledged audit findings) and
 anything learned after the final report. Read it before relying on the guard.
 
+One note so far, about installation. It describes a behaviour that is identified
+and expected by design, not a new vulnerability: before `initialize` the owner
+path is deliberately fail-open, so the Safe's own owner quorum, and nobody else,
+can leave a module timelock ticket that did not wait the delay, at install or
+reinstall time only. It does not weaken a freeze, and it leaves an on-chain
+event. The practical rule: install the guard and call `initialize` in a single
+transaction, and read that batch before signing. The note also explains how to
+check a Safe that someone else installed.
+
 ## Licences
 
 MIT for everything written for this project (`LICENSE`), except
